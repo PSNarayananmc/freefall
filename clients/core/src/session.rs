@@ -307,7 +307,9 @@ impl<T: Transport> Client<T> {
         let deadline = Instant::now() + timeout;
         let Some(expected) = expected else {
             while Instant::now() < deadline {
-                let event = self.pump(deadline - Instant::now()).map_err(another_freefall)?;
+                let event = self
+                    .pump(deadline.saturating_duration_since(Instant::now()))
+                    .map_err(another_freefall)?;
                 if let Some(BrainEvent::SessionCreated(c)) = event {
                     return Ok(c);
                 }
@@ -320,7 +322,7 @@ impl<T: Transport> Client<T> {
         // in the Mac app. A brain started with a token closes a session that
         // does not prove it; one that does not answer is no more ours.
         while Instant::now() < deadline {
-            let text = match self.t.recv(deadline - Instant::now()) {
+            let text = match self.t.recv(deadline.saturating_duration_since(Instant::now())) {
                 Ok(None) | Ok(Some(Incoming::Binary(_))) => continue,
                 Ok(Some(Incoming::Text(t))) => t,
                 Ok(Some(Incoming::Closed)) => {
